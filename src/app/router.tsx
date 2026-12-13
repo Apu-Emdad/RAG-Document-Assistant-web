@@ -1,5 +1,6 @@
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router';
 import { AskPage } from '@/features/ask/pages/AskPage';
+import { DocumentsPage } from '@/features/documents/pages/DocumentsPage';
 import { SearchPage } from '@/features/search/pages/SearchPage';
 import { AppLayout } from '@/shared/components/layout/AppLayout';
 import { ROUTES } from '@/shared/constants/routes';
@@ -13,6 +14,7 @@ export const routes: RouteObject[] = [
     children: [
       { path: ROUTES.ask, element: <AskPage /> },
       { path: ROUTES.search, element: <SearchPage /> },
+      { path: ROUTES.documents, element: <DocumentsPage /> },
     ],
   },
   { path: '*', element: <NotFoundPage /> },

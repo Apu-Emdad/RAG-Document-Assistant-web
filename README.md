@@ -2,7 +2,7 @@
 
 A small web app to ask questions about your own documents. It is the front end of [RAG-Document-Assistant-api](https://github.com/Apu-Emdad/RAG-Document-Assistant-api). The API finds the parts of your documents that match a question, and an AI model on your computer writes the answer. This app shows the result.
 
-It has two pages and needs no login.
+It has three pages and needs no login.
 
 ## Pages
 
@@ -18,6 +18,14 @@ An answer can take up to about a minute, so the page shows a loading message whi
 ### Search
 
 Type a question and click **Search**. The page shows the 4 pieces of your documents that match the question best, each with its file name. No answer is written, so it is fast. Use it to check which pieces a question finds.
+
+### Documents
+
+Add the files the assistant answers from. Click **Choose a file** and pick a `.md`, `.txt` or `.pdf` file of up to 5 MB. The page shows a loading message while the file is saved, since a PDF can take a while. A file of the wrong type or a file that is too big shows an error.
+
+Under it is the list of saved files, with the number of pieces each one was cut into. Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it.
+
+Ask and Search use the files right away.
 
 ## Tech stack
 

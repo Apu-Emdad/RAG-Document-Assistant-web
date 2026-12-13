@@ -1,6 +1,7 @@
 import {
   IconMessageQuestion,
   IconSearch,
+  IconUpload,
   type Icon,
 } from '@tabler/icons-react';
 import { ROUTES } from './routes';
@@ -18,4 +19,5 @@ export interface NavItem {
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Ask', url: ROUTES.ask, icon: IconMessageQuestion },
   { label: 'Search', url: ROUTES.search, icon: IconSearch },
+  { label: 'Documents', url: ROUTES.documents, icon: IconUpload },
 ];
