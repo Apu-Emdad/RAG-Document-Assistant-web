@@ -6,3 +6,9 @@ export interface Result<T = unknown> {
   error?: string;
   context?: string;
 }
+
+/** One piece of a document, as the search and ask routes return it. */
+export interface Chunk {
+  content: string;
+  source: string;
+}

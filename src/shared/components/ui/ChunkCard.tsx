@@ -1,5 +1,5 @@
 import { Badge, Card, Group, Text } from '@mantine/core';
-import type { Chunk } from '../types';
+import type { Chunk } from '@/shared/api/types';
 
 interface Props {
   rank: number;
