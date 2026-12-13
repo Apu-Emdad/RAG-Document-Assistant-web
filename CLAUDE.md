@@ -4,6 +4,12 @@ React + Mantine app with an Ask page and a Search page. It uses only `POST /ask`
 
 Tasks are GitHub Issues on one Project board: https://github.com/users/Apu-Emdad/projects/4
 
+## Testing
+
+- No tests in this repo: no unit tests and no end-to-end tests.
+- Don't add test files, test libraries (Vitest, Testing Library, MSW, Playwright, Cypress) or a `test` script.
+- Check changes with `yarn lint`, `yarn typecheck` and `yarn build`.
+
 ## Git rules
 
 ### Accounts
