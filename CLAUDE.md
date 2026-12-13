@@ -1,6 +1,6 @@
 # RAG-Document-Assistant-web
 
-React + Mantine app with an Ask page and a Search page. It uses only `POST /ask` and `POST /search` of `RAG-Document-Assistant-api`.
+React + Mantine app with an Ask page, a Search page and a Documents page. It uses `POST /ask`, `POST /search` and the `/documents` routes (`POST`, `GET`, `DELETE`) of `RAG-Document-Assistant-api`.
 
 Tasks are GitHub Issues on one Project board: https://github.com/users/Apu-Emdad/projects/4
 
