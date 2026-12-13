@@ -3,6 +3,8 @@ import { z } from 'zod';
 export const ACCEPTED_EXTENSIONS = ['md', 'txt', 'pdf'];
 /** The API refuses a bigger file too. Keep both numbers the same. */
 export const MAX_FILE_SIZE_MB = 5;
+/** The most files the API takes in one upload. */
+export const MAX_FILES = 10;
 
 export const getExtension = (fileName: string): string =>
   fileName.split('.').pop()?.toLowerCase() ?? '';
