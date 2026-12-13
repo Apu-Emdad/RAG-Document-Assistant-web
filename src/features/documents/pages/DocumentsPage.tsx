@@ -21,20 +21,35 @@ import {
   type TableHeader,
 } from '@/shared/components/ui/CustomTable';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
-import { documentsApi, type DocumentItem } from '../api/documentsApi';
+import {
+  DOCUMENTS_KEY,
+  documentsApi,
+  type DocumentItem,
+  type DocumentStatus,
+} from '../api/documentsApi';
+import { useDocumentEvents } from '../hooks/useDocumentEvents';
 import {
   ACCEPTED_EXTENSIONS,
   documentFileSchema,
   getExtension,
   MAX_FILE_SIZE_MB,
+  MAX_FILES,
 } from '../schemas/document.schema';
 
-const DOCUMENTS_KEY = ['documents'];
+const STATUS_BADGES: Record<DocumentStatus, { label: string; color: string }> =
+  {
+    WAITING: { label: 'Waiting', color: 'gray' },
+    PROCESSING: { label: 'Processing', color: 'blue' },
+    READY: { label: 'Ready', color: 'green' },
+    FAILED: { label: 'Failed', color: 'red' },
+  };
 
 export const DocumentsPage = () => {
   const queryClient = useQueryClient();
   const resetFileRef = useRef<() => void>(null);
-  const [fileError, setFileError] = useState('');
+  const [fileErrors, setFileErrors] = useState<string[]>([]);
+
+  useDocumentEvents();
 
   const documents = useQuery({
     queryKey: DOCUMENTS_KEY,
@@ -43,14 +58,12 @@ export const DocumentsPage = () => {
 
   const upload = useMutation({
     mutationFn: documentsApi.upload,
-    onSuccess: ({ name, chunks }) => {
-      // The list is not refreshed yet, so it still tells if the name was saved before.
-      const replaced = documents.data?.some((doc) => doc.name === name);
+    onSuccess: (saved) => {
       queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY });
       notifications.show({
         color: 'green',
-        title: replaced ? 'Document replaced' : 'Document saved',
-        message: `${name}: ${chunks} pieces. Ask and Search can use it now.`,
+        title: saved.length > 1 ? 'Files received' : 'File received',
+        message: `${saved.map((doc) => doc.name).join(', ')}. Being read in the background.`,
       });
     },
   });
@@ -73,17 +86,24 @@ export const DocumentsPage = () => {
     },
   });
 
-  const handleFile = (file: File | null) => {
+  const handleFiles = (files: File[]) => {
     resetFileRef.current?.();
-    if (!file) return;
+    if (files.length === 0) return;
 
-    const checked = documentFileSchema.safeParse(file);
-    if (!checked.success) {
-      setFileError(checked.error.issues[0].message);
+    if (files.length > MAX_FILES) {
+      setFileErrors([`You can add up to ${MAX_FILES} files at once.`]);
       return;
     }
-    setFileError('');
-    upload.mutate(file);
+
+    const errors: string[] = [];
+    const valid: File[] = [];
+    files.forEach((file) => {
+      const checked = documentFileSchema.safeParse(file);
+      if (checked.success) valid.push(file);
+      else errors.push(`${file.name}: ${checked.error.issues[0].message}`);
+    });
+    setFileErrors(errors);
+    if (valid.length > 0) upload.mutate(valid);
   };
 
   const confirmDelete = (doc: DocumentItem) => {
@@ -91,8 +111,9 @@ export const DocumentsPage = () => {
       title: 'Delete this document?',
       children: (
         <Text size="sm">
-          {doc.name} and its {doc.chunks} pieces will be deleted. Ask and Search
-          will stop using it.
+          {doc.name}
+          {doc.chunks > 0 && ` and its ${doc.chunks} pieces`} will be deleted.
+          Ask and Search will stop using it.
         </Text>
       ),
       labels: { confirm: 'Delete', cancel: 'Cancel' },
@@ -106,58 +127,60 @@ export const DocumentsPage = () => {
       <Stack gap={4}>
         <Title order={2}>Documents</Title>
         <Text c="dimmed">
-          Add the files the assistant answers from. Ask and Search use them
-          right away.
+          Add the files the assistant answers from. Ask and Search use a file
+          when it is ready.
         </Text>
       </Stack>
 
       <Card withBorder radius="md" padding="md">
         <Group justify="space-between" wrap="nowrap">
           <div>
-            <Text fw={500}>Add a file</Text>
+            <Text fw={500}>Add files</Text>
             <Text size="sm" c="dimmed">
-              .md, .txt or .pdf. Up to {MAX_FILE_SIZE_MB} MB. A file with the
-              same name replaces the old one.
+              .md, .txt or .pdf. Up to {MAX_FILE_SIZE_MB} MB each, and{' '}
+              {MAX_FILES} files at once. A file with the same name replaces the
+              old one.
             </Text>
           </div>
           <FileButton
+            multiple
             resetRef={resetFileRef}
-            onChange={handleFile}
+            onChange={handleFiles}
             accept={ACCEPTED_EXTENSIONS.map((ext) => `.${ext}`).join(',')}
           >
             {(props) => (
               <Button
                 {...props}
+                style={{ flexShrink: 0 }}
                 leftSection={<IconUpload size={16} />}
                 loading={upload.isPending}
               >
-                Choose a file
+                Choose files
               </Button>
             )}
           </FileButton>
         </Group>
       </Card>
 
-      {fileError && (
+      {fileErrors.length > 0 && (
         <Alert
           color="red"
           variant="light"
           icon={<IconAlertTriangle size={18} />}
+          title={
+            fileErrors.length > 1
+              ? `${fileErrors.length} files were not added`
+              : 'A file was not added'
+          }
         >
-          {fileError}
+          <Stack gap={2}>
+            {fileErrors.map((message) => (
+              <Text key={message} size="sm">
+                {message}
+              </Text>
+            ))}
+          </Stack>
         </Alert>
-      )}
-
-      {upload.isPending && (
-        <Card withBorder radius="md" padding="md">
-          <Group gap="sm">
-            <Loader size="sm" />
-            <Text>
-              Saving {upload.variables.name}. A PDF can take a while, please
-              wait.
-            </Text>
-          </Group>
-        </Card>
       )}
 
       {upload.isError && (
@@ -180,8 +203,8 @@ export const DocumentsPage = () => {
             error={documents.error}
             onRetry={() => documents.refetch()}
             emptyTitle="No documents yet"
-            emptyDescription="Choose a file above to start."
-            minWidth={420}
+            emptyDescription="Choose files above to start."
+            minWidth={480}
           />
         </Card>
       </Stack>
@@ -199,20 +222,53 @@ const getTableHeaders = ({
   {
     label: 'Name',
     render: (doc) => (
-      <Text ff="monospace" size="sm">
-        {doc.name}
-      </Text>
+      <div>
+        <Text ff="monospace" size="sm">
+          {doc.name}
+        </Text>
+        {doc.status === 'FAILED' && (
+          <Text size="xs" c="red">
+            {doc.error}
+            {doc.chunks > 0 && ' The old pieces are still used.'}
+          </Text>
+        )}
+      </div>
     ),
   },
   {
     label: 'Type',
     render: (doc) => (
-      <Badge variant="light" tt="uppercase">
+      <Badge variant="light" color="gray" tt="uppercase">
         {getExtension(doc.name)}
       </Badge>
     ),
   },
-  { label: 'Pieces', render: (doc) => doc.chunks },
+  {
+    label: 'Status',
+    render: (doc) => {
+      const { label, color } = STATUS_BADGES[doc.status];
+      return (
+        <Badge
+          variant="light"
+          color={color}
+          leftSection={
+            doc.status === 'PROCESSING' ? <Loader size={10} /> : undefined
+          }
+        >
+          {label}
+        </Badge>
+      );
+    },
+  },
+  {
+    label: 'Pieces',
+    render: (doc) =>
+      doc.status === 'READY'
+        ? doc.chunks
+        : doc.chunks > 0
+          ? `${doc.chunks} old`
+          : '-',
+  },
   {
     label: '',
     render: (doc) => (

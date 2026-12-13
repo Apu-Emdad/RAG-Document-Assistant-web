@@ -21,11 +21,18 @@ Type a question and click **Search**. The page shows the 4 pieces of your docume
 
 ### Documents
 
-Add the files the assistant answers from. Click **Choose a file** and pick a `.md`, `.txt` or `.pdf` file of up to 5 MB. The page shows a loading message while the file is saved, since a PDF can take a while. A file of the wrong type or a file that is too big shows an error.
+Add the files the assistant answers from. Click **Choose files** and pick up to 10 files (`.md`, `.txt` or `.pdf`, up to 5 MB each). A file of the wrong type or a file that is too big shows an error, and the other files are still added.
 
-Under it is the list of saved files, with the number of pieces each one was cut into. Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it.
+The API saves the files at once and reads them in the background, so a big PDF does not block the page. Each file in the list has a status, and the page updates it live, with no refresh:
 
-Ask and Search use the files right away.
+- **Waiting**: saved, not read yet.
+- **Processing**: being read and cut into pieces.
+- **Ready**: Ask and Search can use it. The list shows the number of pieces.
+- **Failed**: the file could not be read. The list shows the error. If the file replaced an older one, the old pieces are still used.
+
+The page gets the changes from the API's `GET /documents/events` stream while it is open, and closes the stream when you leave.
+
+Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it.
 
 ## Tech stack
 
