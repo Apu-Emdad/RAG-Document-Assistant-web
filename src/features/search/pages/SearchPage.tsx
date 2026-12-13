@@ -7,7 +7,7 @@ import { getErrorMessage } from '@/shared/api/interceptor';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { FormTextInput } from '@/shared/components/ui/FormFields';
 import { searchApi } from '../api/searchApi';
-import { ChunkCard } from '../components/ChunkCard';
+import { ChunkCard } from '@/shared/components/ui/ChunkCard';
 import { searchSchema, type SearchValues } from '../schemas/search.schema';
 
 const CHUNK_COUNT = 4;

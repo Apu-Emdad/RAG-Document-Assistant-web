@@ -1,6 +1,5 @@
 import { axios } from '@/shared/api/interceptor';
-import type { Result } from '@/shared/api/types';
-import type { Chunk } from '../types';
+import type { Chunk, Result } from '@/shared/api/types';
 
 export const searchApi = {
   search: async (question: string) => {
