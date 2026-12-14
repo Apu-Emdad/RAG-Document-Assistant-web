@@ -4,35 +4,11 @@ A small web app to ask questions about your own documents. It is the front end o
 
 It has three pages and needs no login.
 
-## Pages
+## Screenshots
 
-### Ask
+![Screenshots of the Ask, Search and Documents pages. They change every 3 seconds.](docs/screenshots/slider.gif)
 
-Type a question and click **Ask**. The page shows:
-
-- **The answer**, written from your documents. If the answer is not in them, you see "I don't know".
-- **The sources**: the 4 pieces of your documents used to write the answer, each with its file name.
-
-An answer can take up to about a minute, so the page shows a loading message while it waits. If something goes wrong, it shows the error and a **Try again** button.
-
-### Search
-
-Type a question and click **Search**. The page shows the 4 pieces of your documents that match the question best, each with its file name. No answer is written, so it is fast. Use it to check which pieces a question finds.
-
-### Documents
-
-Add the files the assistant answers from. Click **Choose files** and pick up to 10 files (`.md`, `.txt` or `.pdf`, up to 5 MB each). A file of the wrong type or a file that is too big shows an error, and the other files are still added.
-
-The API saves the files at once and reads them in the background, so a big PDF does not block the page. Each file in the list has a status, and the page updates it live, with no refresh:
-
-- **Waiting**: saved, not read yet.
-- **Processing**: being read and cut into pieces.
-- **Ready**: Ask and Search can use it. The list shows the number of pieces.
-- **Failed**: the file could not be read. The list shows the error. If the file replaced an older one, the old pieces are still used.
-
-The page gets the changes from the API's `GET /documents/events` stream while it is open, and closes the stream when you leave.
-
-Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it, but the page asks you to confirm first. It lists the files that will be replaced, and **Cancel** uploads nothing.
+In order: the Ask page with an answer and its sources, the Search page, the Documents page while files are being read, the same page when they are ready or failed, and the question before a file replaces an existing one.
 
 ## Tech stack
 
