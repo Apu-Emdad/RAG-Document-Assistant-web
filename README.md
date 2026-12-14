@@ -32,7 +32,7 @@ The API saves the files at once and reads them in the background, so a big PDF d
 
 The page gets the changes from the API's `GET /documents/events` stream while it is open, and closes the stream when you leave.
 
-Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it.
+Click **Delete** and confirm to remove a file and its pieces. A file with the same name as a saved one replaces it, but the page asks you to confirm first. It lists the files that will be replaced, and **Cancel** uploads nothing.
 
 ## Tech stack
 

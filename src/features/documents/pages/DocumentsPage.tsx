@@ -103,7 +103,46 @@ export const DocumentsPage = () => {
       else errors.push(`${file.name}: ${checked.error.issues[0].message}`);
     });
     setFileErrors(errors);
-    if (valid.length > 0) upload.mutate(valid);
+    if (valid.length === 0) return;
+
+    // The API keeps only the file name, without a folder, and the letter case counts.
+    const savedNames = new Set(documents.data?.map((doc) => doc.name));
+    const replaced = valid.filter((file) =>
+      savedNames.has(file.name.replace(/^.*[\\/]/, '')),
+    );
+    if (replaced.length === 0) return upload.mutate(valid);
+
+    confirmReplace(replaced, valid);
+  };
+
+  const confirmReplace = (replaced: File[], files: File[]) => {
+    const others = files.length - replaced.length;
+    modals.openConfirmModal({
+      title:
+        replaced.length > 1 ? 'Replace these files?' : 'Replace this file?',
+      children: (
+        <Stack gap="xs">
+          <Text size="sm">
+            {replaced.length > 1 ? 'These files are' : 'This file is'} already
+            in the list:
+          </Text>
+          <Stack gap={0}>
+            {replaced.map((file) => (
+              <Text key={file.name} size="sm" ff="monospace">
+                {file.name}
+              </Text>
+            ))}
+          </Stack>
+          <Text size="sm" c="dimmed">
+            The old pieces are used until the new ones are ready.
+            {others > 0 &&
+              ` Replace also adds the other ${others} ${others > 1 ? 'files' : 'file'}.`}
+          </Text>
+        </Stack>
+      ),
+      labels: { confirm: 'Replace', cancel: 'Cancel' },
+      onConfirm: () => upload.mutate(files),
+    });
   };
 
   const confirmDelete = (doc: DocumentItem) => {
@@ -139,7 +178,7 @@ export const DocumentsPage = () => {
             <Text size="sm" c="dimmed">
               .md, .txt or .pdf. Up to {MAX_FILE_SIZE_MB} MB each, and{' '}
               {MAX_FILES} files at once. A file with the same name replaces the
-              old one.
+              old one, after you confirm.
             </Text>
           </div>
           <FileButton
