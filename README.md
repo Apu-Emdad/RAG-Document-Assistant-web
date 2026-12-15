@@ -4,11 +4,9 @@ A small web app to ask questions about your own documents. It is the front end o
 
 It has three pages and needs no login.
 
-## Screenshots
+## Preview
 
 ![Screenshots of the Ask, Search and Documents pages. They change every 3 seconds.](docs/screenshots/slider.gif)
-
-In order: the Ask page with an answer and its sources, the Search page, the Documents page while files are being read, the same page when they are ready or failed, and the question before a file replaces an existing one.
 
 ## Tech stack
 
