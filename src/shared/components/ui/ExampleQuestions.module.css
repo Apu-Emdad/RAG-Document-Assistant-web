@@ -1,0 +1,12 @@
+.example {
+  font-family: var(--app-sans);
+  font-size: var(--mantine-font-size-sm);
+  color: var(--app-accent-text);
+  border-bottom: 1px dashed var(--app-accent-text);
+  padding: 2px 0;
+  line-height: 1.3;
+}
+
+.example:hover {
+  border-bottom-style: solid;
+}

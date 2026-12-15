@@ -1,3 +1,55 @@
 body {
   background: var(--app-bg);
 }
+
+/* Interface parts use the sans font. Reading text and titles keep the serif fonts. */
+.mantine-Button-root,
+.mantine-Badge-root,
+.mantine-Table-th,
+.mantine-Alert-title,
+.mantine-Notification-title {
+  font-family: var(--app-sans);
+}
+
+/* Thin rounded scrollbars in the border color, in both themes (same as npm-sentinel) */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--mantine-color-default-border);
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mantine-color-dimmed);
+  background-clip: padding-box;
+}
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--mantine-color-default-border) transparent;
+  }
+}
+
+/* Mantine's ScrollArea (used by tables) draws its own bars, so they get the same look */
+.mantine-ScrollArea-root {
+  --scrollarea-scrollbar-size: 10px;
+}
+.mantine-ScrollArea-scrollbar,
+.mantine-ScrollArea-scrollbar:hover {
+  background: transparent;
+  padding: 2px;
+}
+.mantine-ScrollArea-thumb {
+  background-color: var(--mantine-color-default-border);
+  border-radius: 99px;
+}
+.mantine-ScrollArea-thumb:hover {
+  background-color: var(--mantine-color-dimmed);
+}

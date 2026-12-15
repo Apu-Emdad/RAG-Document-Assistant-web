@@ -1,5 +1,5 @@
-import { Group, Pagination, Table, Text } from '@mantine/core';
-import type { CSSProperties, ReactNode } from 'react';
+import { Group, Pagination, Skeleton, Table, Text } from '@mantine/core';
+import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { getErrorMessage } from '@/shared/api/interceptor';
 import { EmptyState } from './EmptyState';
 import { ErrorState } from './ErrorState';
@@ -17,6 +17,9 @@ interface TablePagination {
   onChange: (page: number) => void;
 }
 
+/** Placeholder rows shown while the next page loads. */
+const SKELETON_ROWS = 3;
+
 interface Props<T> {
   headers: TableHeader<T>[];
   rows: T[];
@@ -28,6 +31,10 @@ interface Props<T> {
   minWidth?: number;
   maxTableHeight?: CSSProperties['maxHeight'];
   pagination?: TablePagination;
+  /** Called when the last row scrolls into view, to load the next page. */
+  onReachEnd?: () => void;
+  /** Shows skeleton rows under the rows while the next page loads. */
+  isLoadingMore?: boolean;
 }
 
 /**
@@ -45,6 +52,8 @@ export const CustomTable = <T,>({
   minWidth = 640,
   maxTableHeight = '65vh',
   pagination,
+  onReachEnd,
+  isLoadingMore = false,
 }: Props<T>) => {
   if (isPending) return <PageLoader />;
 
@@ -79,8 +88,19 @@ export const CustomTable = <T,>({
                 ))}
               </Table.Tr>
             ))}
+            {isLoadingMore &&
+              Array.from({ length: SKELETON_ROWS }, (_, rowIndex) => (
+                <Table.Tr key={`skeleton-${rowIndex}`}>
+                  {headers.map((_header, index) => (
+                    <Table.Td key={index}>
+                      <Skeleton h={14} radius="xl" />
+                    </Table.Td>
+                  ))}
+                </Table.Tr>
+              ))}
           </Table.Tbody>
         </Table>
+        {onReachEnd && <EndTrigger onReachEnd={onReachEnd} />}
       </Table.ScrollContainer>
 
       {pagination && totalPages > 1 && (
@@ -102,4 +122,21 @@ export const CustomTable = <T,>({
       )}
     </>
   );
+};
+
+/** An empty line after the last row. When it scrolls into view, the next page is asked for. */
+const EndTrigger = ({ onReachEnd }: { onReachEnd: () => void }) => {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) onReachEnd();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [onReachEnd]);
+
+  return <div ref={ref} style={{ height: 1 }} />;
 };

@@ -1,9 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { type InfiniteData, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import {
   DOCUMENTS_KEY,
   documentsApi,
-  type DocumentItem,
+  type DocumentsPage,
   type DocumentStatusEvent,
 } from '../api/documentsApi';
 
@@ -11,7 +11,7 @@ import {
  * Keeps the documents list live
  *
  * Opens the API's event stream while the page is open and closes it when the page closes.
- * An event only has the status, so a file that just became READY (or is not in the list)
+ * An event only has the status, so a file that just became READY (or is not in the loaded pages)
  * makes the list load again to get its number of pieces.
  * The list also loads each time the stream opens, so nothing is lost on the first connect or after a reconnect.
  */
@@ -26,20 +26,26 @@ export const useDocumentEvents = () => {
     source.onopen = reload;
     source.onmessage = (message) => {
       const event: DocumentStatusEvent = JSON.parse(message.data);
-      const documents = queryClient.getQueryData<DocumentItem[]>(DOCUMENTS_KEY);
-      const row = documents?.find((doc) => doc.name === event.name);
+      const data =
+        queryClient.getQueryData<InfiniteData<DocumentsPage>>(DOCUMENTS_KEY);
+      const row = data?.pages
+        .flatMap((page) => page.documents)
+        .find((doc) => doc.name === event.name);
 
-      if (!documents || !row) return reload();
+      if (!data || !row) return reload();
       if (event.status === 'READY' && row.status !== 'READY') return reload();
 
-      queryClient.setQueryData<DocumentItem[]>(
-        DOCUMENTS_KEY,
-        documents.map((doc) =>
-          doc.name === event.name
-            ? { ...doc, status: event.status, error: event.error ?? null }
-            : doc,
-        ),
-      );
+      queryClient.setQueryData<InfiniteData<DocumentsPage>>(DOCUMENTS_KEY, {
+        ...data,
+        pages: data.pages.map((page) => ({
+          ...page,
+          documents: page.documents.map((doc) =>
+            doc.name === event.name
+              ? { ...doc, status: event.status, error: event.error ?? null }
+              : doc,
+          ),
+        })),
+      });
     };
 
     return () => source.close();
