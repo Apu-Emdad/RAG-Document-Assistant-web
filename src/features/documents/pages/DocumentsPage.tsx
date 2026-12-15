@@ -8,12 +8,15 @@ import {
   Loader,
   Stack,
   Text,
-  Title,
 } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconAlertTriangle, IconTrash, IconUpload } from '@tabler/icons-react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { getErrorMessage } from '@/shared/api/interceptor';
 import {
@@ -21,6 +24,8 @@ import {
   type TableHeader,
 } from '@/shared/components/ui/CustomTable';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
+import { PageHeading } from '@/shared/components/ui/PageHeading';
+import { formatBytes } from '@/shared/utils/format';
 import {
   DOCUMENTS_KEY,
   documentsApi,
@@ -51,10 +56,14 @@ export const DocumentsPage = () => {
 
   useDocumentEvents();
 
-  const documents = useQuery({
+  const documents = useInfiniteQuery({
     queryKey: DOCUMENTS_KEY,
-    queryFn: documentsApi.list,
+    queryFn: ({ pageParam }) => documentsApi.list(pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (last) =>
+      last.page * last.pageSize < last.total ? last.page + 1 : undefined,
   });
+  const rows = documents.data?.pages.flatMap((page) => page.documents) ?? [];
 
   const upload = useMutation({
     mutationFn: documentsApi.upload,
@@ -105,42 +114,66 @@ export const DocumentsPage = () => {
     setFileErrors(errors);
     if (valid.length === 0) return;
 
-    // The API keeps only the file name, without a folder, and the letter case counts.
-    const savedNames = new Set(documents.data?.map((doc) => doc.name));
-    const replaced = valid.filter((file) =>
-      savedNames.has(file.name.replace(/^.*[\\/]/, '')),
-    );
-    if (replaced.length === 0) return upload.mutate(valid);
-
-    confirmReplace(replaced, valid);
+    confirmUpload(valid);
   };
 
-  const confirmReplace = (replaced: File[], files: File[]) => {
-    const others = files.length - replaced.length;
+  /** Every upload is confirmed first. The dialog lists the file names. */
+  const confirmUpload = (files: File[]) => {
+    // The API keeps only the file name, without a folder, and the letter case counts.
+    // Only the loaded pages are checked, so a saved file further down the list is not marked.
+    const savedNames = new Set(rows.map((doc) => doc.name));
+    const replaces = (file: File) =>
+      savedNames.has(file.name.replace(/^.*[\\/]/, ''));
+    const anyReplaced = files.some(replaces);
+
     modals.openConfirmModal({
-      title:
-        replaced.length > 1 ? 'Replace these files?' : 'Replace this file?',
+      title: `Upload ${files.length} ${files.length > 1 ? 'files' : 'file'}?`,
       children: (
         <Stack gap="xs">
-          <Text size="sm">
-            {replaced.length > 1 ? 'These files are' : 'This file is'} already
-            in the list:
-          </Text>
           <Stack gap={0}>
-            {replaced.map((file) => (
-              <Text key={file.name} size="sm" ff="monospace">
-                {file.name}
-              </Text>
+            {files.map((file, index) => (
+              <Group
+                key={file.name}
+                justify="space-between"
+                wrap="nowrap"
+                py={8}
+                style={{
+                  borderTop:
+                    index > 0
+                      ? '1px solid var(--mantine-color-default-border)'
+                      : undefined,
+                }}
+              >
+                <Group gap="xs" wrap="nowrap">
+                  <Text fw={600} size="sm" ff="var(--app-sans)">
+                    {file.name}
+                  </Text>
+                  <Text size="xs" c="dimmed" ff="var(--app-sans)">
+                    {formatBytes(file.size)}
+                  </Text>
+                </Group>
+                {replaces(file) && (
+                  <Badge
+                    variant="transparent"
+                    style={{
+                      color: 'var(--app-warn-text)',
+                      background: 'var(--app-warn-bg)',
+                    }}
+                  >
+                    Replaces the saved file
+                  </Badge>
+                )}
+              </Group>
             ))}
           </Stack>
-          <Text size="sm" c="dimmed">
-            The old pieces are used until the new ones are ready.
-            {others > 0 &&
-              ` Replace also adds the other ${others} ${others > 1 ? 'files' : 'file'}.`}
-          </Text>
+          {anyReplaced && (
+            <Text size="sm" c="dimmed">
+              The old pieces are used until the new ones are ready.
+            </Text>
+          )}
         </Stack>
       ),
-      labels: { confirm: 'Replace', cancel: 'Cancel' },
+      labels: { confirm: 'Upload', cancel: 'Cancel' },
       onConfirm: () => upload.mutate(files),
     });
   };
@@ -163,13 +196,11 @@ export const DocumentsPage = () => {
 
   return (
     <Stack gap="lg" maw={800}>
-      <Stack gap={4}>
-        <Title order={2}>Documents</Title>
-        <Text c="dimmed">
-          Add the files the assistant answers from. Ask and Search use a file
-          when it is ready.
-        </Text>
-      </Stack>
+      <PageHeading
+        eyebrow="Your knowledge base"
+        title="Documents"
+        description="Add the files the assistant answers from. Ask and Search use a file when it is ready."
+      />
 
       <Card withBorder radius="md" padding="md">
         <Group justify="space-between" wrap="nowrap">
@@ -230,19 +261,32 @@ export const DocumentsPage = () => {
       )}
 
       <Stack gap="sm">
-        <Text fw={500}>Your documents</Text>
+        <Group gap="xs">
+          <Text fw={500}>Your documents</Text>
+          {documents.data && (
+            <Text size="sm" c="dimmed">
+              {documents.data.pages[0].total}
+            </Text>
+          )}
+        </Group>
         <Card withBorder radius="md" padding={0}>
           <CustomTable
             headers={getTableHeaders({
               onDelete: confirmDelete,
               deletingName: remove.isPending ? remove.variables : '',
             })}
-            rows={documents.data ?? []}
+            rows={rows}
             isPending={documents.isPending}
             error={documents.error}
             onRetry={() => documents.refetch()}
             emptyTitle="No documents yet"
             emptyDescription="Choose files above to start."
+            onReachEnd={() => {
+              if (documents.hasNextPage && !documents.isFetchingNextPage) {
+                documents.fetchNextPage();
+              }
+            }}
+            isLoadingMore={documents.isFetchingNextPage}
             minWidth={480}
           />
         </Card>
@@ -262,7 +306,7 @@ const getTableHeaders = ({
     label: 'Name',
     render: (doc) => (
       <div>
-        <Text ff="monospace" size="sm">
+        <Text fw={600} size="sm" ff="var(--app-sans)">
           {doc.name}
         </Text>
         {doc.status === 'FAILED' && (
@@ -281,6 +325,10 @@ const getTableHeaders = ({
         {getExtension(doc.name)}
       </Badge>
     ),
+  },
+  {
+    label: 'Size',
+    render: (doc) => (doc.size != null ? formatBytes(doc.size) : '-'),
   },
   {
     label: 'Status',

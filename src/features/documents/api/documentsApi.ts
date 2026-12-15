@@ -3,6 +3,9 @@ import type { Result } from '@/shared/api/types';
 
 export const DOCUMENTS_KEY = ['documents'];
 
+/** Files loaded per page. The next page loads when the list is scrolled to the end. */
+export const DOCUMENTS_PAGE_SIZE = 20;
+
 export type DocumentStatus = 'WAITING' | 'PROCESSING' | 'READY' | 'FAILED';
 
 /** One saved file. `chunks` is the number of pieces it was cut into. */
@@ -11,6 +14,16 @@ export interface DocumentItem {
   status: DocumentStatus;
   error: string | null;
   chunks: number;
+  /** Size of the file in bytes. It is null for files that came from `yarn ingest`. */
+  size: number | null;
+}
+
+/** One page of the list, with the total number of files. */
+export interface DocumentsPage {
+  documents: DocumentItem[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 /** One message of the live status stream. */
@@ -22,10 +35,11 @@ export interface DocumentStatusEvent {
 
 export const documentsApi = {
   eventsUrl: `${API_URL}/documents/events`,
-  list: async () => {
-    const res =
-      await axios.get<Result<{ documents: DocumentItem[] }>>('/documents');
-    return res.data.data.documents;
+  list: async (page: number) => {
+    const res = await axios.get<Result<DocumentsPage>>('/documents', {
+      params: { page, pageSize: DOCUMENTS_PAGE_SIZE },
+    });
+    return res.data.data;
   },
   /** The API saves the files and answers 202. The worker reads them after that. */
   upload: async (files: File[]) => {

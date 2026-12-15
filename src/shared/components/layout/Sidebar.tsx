@@ -14,6 +14,7 @@ import {
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { NAV_ITEMS, type NavItem } from '@/shared/constants/navItems';
+import { ColorSchemeToggle } from '../ui/ColorSchemeToggle';
 import { Logo } from '../ui/Logo';
 import classes from './Sidebar.module.css';
 
@@ -28,54 +29,60 @@ export const Sidebar = ({ expanded, onToggleExpanded, onClose }: Props) => {
   const items = NAV_ITEMS;
 
   return (
-    <Stack gap={0}>
-      <Group
-        h={56}
-        px="md"
-        justify={expanded ? 'space-between' : 'center'}
-        wrap="nowrap"
-      >
-        {expanded && <Logo />}
-        <Tooltip
-          label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-          position="right"
+    <Stack gap={0} h="100%" justify="space-between">
+      <Stack gap={0}>
+        <Group
+          h={64}
+          px="md"
+          justify={expanded ? 'space-between' : 'center'}
+          wrap="nowrap"
         >
+          {expanded && <Logo />}
+          <Tooltip
+            label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+            position="right"
+          >
+            <ActionIcon
+              variant="subtle"
+              color="gray"
+              size="md"
+              aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+              onClick={onToggleExpanded}
+              visibleFrom="sm"
+            >
+              {expanded ? (
+                <IconLayoutSidebarLeftCollapse size={18} />
+              ) : (
+                <IconLayoutSidebarLeftExpand size={18} />
+              )}
+            </ActionIcon>
+          </Tooltip>
           <ActionIcon
             variant="subtle"
             color="gray"
             size="md"
-            aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
-            onClick={onToggleExpanded}
-            visibleFrom="sm"
+            aria-label="Close navigation"
+            onClick={onClose}
+            hiddenFrom="sm"
           >
-            {expanded ? (
-              <IconLayoutSidebarLeftCollapse size={18} />
-            ) : (
-              <IconLayoutSidebarLeftExpand size={18} />
-            )}
+            <IconX size={18} />
           </ActionIcon>
-        </Tooltip>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          size="md"
-          aria-label="Close navigation"
-          onClick={onClose}
-          hiddenFrom="sm"
-        >
-          <IconX size={18} />
-        </ActionIcon>
-      </Group>
+        </Group>
 
-      <Stack gap={4} p="md">
-        {items.map((item) =>
-          expanded ? (
-            <TreeItem key={item.label} item={item} />
-          ) : (
-            <CollapsedItem key={item.label} item={item} />
-          ),
-        )}
+        <Stack gap={4} p="md">
+          {items.map((item) =>
+            expanded ? (
+              <TreeItem key={item.label} item={item} />
+            ) : (
+              <CollapsedItem key={item.label} item={item} />
+            ),
+          )}
+        </Stack>
       </Stack>
+
+      <Group p="md" justify={expanded ? 'flex-start' : 'center'}>
+        <ColorSchemeToggle />
+      </Group>
     </Stack>
   );
 };

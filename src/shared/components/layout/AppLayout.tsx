@@ -1,7 +1,6 @@
-import { AppShell } from '@mantine/core';
+import { AppShell, Burger } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { Outlet } from 'react-router';
-import { Header } from './Header';
 import { Sidebar } from './Sidebar';
 
 export const AppLayout = () => {
@@ -10,23 +9,20 @@ export const AppLayout = () => {
 
   return (
     <AppShell
-      layout="alt"
-      header={{ height: 56 }}
       navbar={{
-        width: expanded ? 220 : 72,
+        width: expanded ? 252 : 72,
         breakpoint: 'sm',
         collapsed: { mobile: !navOpened },
       }}
-      padding="lg"
+      padding="xl"
       withBorder={false}
       styles={{
-        header: { background: 'var(--app-shell-bg)' },
-        navbar: { background: 'var(--app-shell-bg)' },
+        navbar: {
+          background: 'var(--app-shell-bg)',
+          borderRight: '1px solid var(--mantine-color-default-border)',
+        },
       }}
     >
-      <AppShell.Header>
-        <Header navOpened={navOpened} onToggleNav={toggle} />
-      </AppShell.Header>
       {/* On phones, close the drawer after a link is picked, not when a parent opens. */}
       <AppShell.Navbar
         onClick={(event) => {
@@ -40,6 +36,14 @@ export const AppLayout = () => {
         />
       </AppShell.Navbar>
       <AppShell.Main>
+        <Burger
+          opened={navOpened}
+          onClick={toggle}
+          hiddenFrom="sm"
+          size="sm"
+          mb="md"
+          aria-label="Toggle navigation"
+        />
         <Outlet />
       </AppShell.Main>
     </AppShell>

@@ -6,73 +6,84 @@ import {
   type MantineColorsTuple,
 } from '@mantine/core';
 
-/** Brand indigo. Shade 6 is the light-mode accent, shade 4 the dark-mode accent. */
+/** Ink blue. Shade 6 is the light-mode accent, shade 4 the dark-mode accent. */
 const brand: MantineColorsTuple = [
-  '#ECEAFF',
-  '#DAD6FF',
-  '#BCB5FF',
-  '#A59CFF',
-  '#8B80FF',
-  '#7466F8',
-  '#5B4DF0',
-  '#4D3FD8',
-  '#3F34B0',
-  '#2F2780',
+  '#EEF2FA',
+  '#DFE6F3',
+  '#C5D3F5',
+  '#A9C1FF',
+  '#8FB0FF',
+  '#4F6FB0',
+  '#23407A',
+  '#1C3366',
+  '#152753',
+  '#0F1C3B',
 ];
 
-/** Dark surfaces, lightest text (0) to page background (9). */
+/** Warm charcoal surfaces, lightest text (0) to page background (9). */
 const dark: MantineColorsTuple = [
-  '#EEF0FA',
-  '#C9CCE3',
-  '#9A9FBF',
-  '#7A7FA0',
-  '#5A5F80',
-  '#3A3E5C',
-  '#25283F',
-  '#1A1C30',
-  '#141626',
-  '#0B0C16',
+  '#ECE5D6',
+  '#CFC7B5',
+  '#9A917E',
+  '#7C7464',
+  '#4A433A',
+  '#332D26',
+  '#2A2520',
+  '#231F1B',
+  '#1C1A17',
+  '#151311',
 ];
 
-export const BRAND_GRADIENT = { from: '#4F46E5', to: '#C026D3', deg: 135 };
+const SERIF = '"Source Serif 4", Georgia, "Times New Roman", serif';
+const DISPLAY = 'Fraunces, Georgia, serif';
 
 export const theme = createTheme({
   primaryColor: 'brand',
   primaryShade: { light: 6, dark: 4 },
+  autoContrast: true,
   colors: { brand, dark },
-  black: '#14152B',
-  fontFamily: 'Inter, system-ui, sans-serif',
-  fontFamilyMonospace: '"JetBrains Mono", ui-monospace, monospace',
-  headings: { fontFamily: 'Inter, system-ui, sans-serif', fontWeight: '500' },
+  black: '#2A2620',
+  fontFamily: SERIF,
+  headings: { fontFamily: DISPLAY, fontWeight: '700' },
   defaultRadius: 'md',
-  radius: { md: '10px', lg: '14px' },
+  radius: { md: '8px', lg: '12px' },
   components: {
     Badge: Badge.extend({ styles: { root: { textTransform: 'none' } } }),
-    Button: Button.extend({
-      defaultProps: { variant: 'gradient', gradient: BRAND_GRADIENT },
-    }),
+    Button: Button.extend({ defaultProps: { radius: 'xl' } }),
   },
 });
 
-/** Page and surface colors from the design tokens. */
+/** Paper and ink colors. Light first, with a warm dark version. */
 export const cssVariablesResolver: CSSVariablesResolver = () => ({
-  variables: {},
+  variables: {
+    '--app-sans': 'Inter, system-ui, sans-serif',
+  },
   light: {
-    '--mantine-color-body': '#FFFFFF',
-    '--mantine-color-dimmed': '#5E6280',
-    '--mantine-color-default-border': '#E4E6F2',
-    '--app-bg': '#F4F5FB',
-    '--app-shell-bg': '#E7E4FC',
-    '--app-gradient':
-      'linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #C026D3 100%)',
+    '--mantine-color-body': '#FFFDF8',
+    '--mantine-color-text': '#2A2620',
+    '--mantine-color-dimmed': '#7A705E',
+    '--mantine-color-default-border': '#E2D8C1',
+    '--mantine-color-default-hover': '#F3ECDD',
+    '--app-bg': '#F6F1E7',
+    '--app-shell-bg': '#EFE8D9',
+    '--app-accent-text': '#23407A',
+    '--app-accent-soft': '#DFE6F3',
+    '--app-warn-bg': '#F5E6C3',
+    '--app-warn-border': '#D9B65F',
+    '--app-warn-text': '#7A4F00',
   },
   dark: {
-    '--mantine-color-body': '#141626',
-    '--mantine-color-dimmed': '#9A9FBF',
-    '--mantine-color-default-border': '#25283F',
-    '--app-bg': '#0B0C16',
-    '--app-shell-bg': '#141626',
-    '--app-gradient':
-      'linear-gradient(135deg, #4F46E5 0%, #7C3AED 55%, #C026D3 100%)',
+    '--mantine-color-body': '#231F1B',
+    '--mantine-color-text': '#ECE5D6',
+    '--mantine-color-dimmed': '#9A917E',
+    '--mantine-color-default-border': '#332D26',
+    '--mantine-color-default-hover': '#2A2520',
+    '--app-bg': '#1C1A17',
+    '--app-shell-bg': '#151311',
+    '--app-accent-text': '#A9C1FF',
+    '--app-accent-soft': '#232A3D',
+    '--app-warn-bg': '#2D2410',
+    '--app-warn-border': '#6B5420',
+    '--app-warn-text': '#E3B341',
   },
 });
