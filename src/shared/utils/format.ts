@@ -4,6 +4,11 @@ export const formatDate = (value: string | Date): string => {
   return dayjs(value).format('DD MMM YYYY');
 };
 
+/** A date with the time, e.g. 16 Dec 2026, 8:33 PM. */
+export const formatDateTime = (value: string | Date): string => {
+  return dayjs(value).format('DD MMM YYYY, h:mm A');
+};
+
 /** The words of a question that are worth marking in a result (4 letters or more). */
 export const getQueryWords = (question: string): string[] => {
   return question.match(/[\p{L}\p{N}]{4,}/gu) ?? [];

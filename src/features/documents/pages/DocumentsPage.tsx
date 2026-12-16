@@ -25,7 +25,7 @@ import {
 } from '@/shared/components/ui/CustomTable';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeading } from '@/shared/components/ui/PageHeading';
-import { formatBytes } from '@/shared/utils/format';
+import { formatBytes, formatDateTime } from '@/shared/utils/format';
 import {
   DOCUMENTS_KEY,
   documentsApi,
@@ -329,6 +329,10 @@ const getTableHeaders = ({
   {
     label: 'Size',
     render: (doc) => (doc.size != null ? formatBytes(doc.size) : '-'),
+  },
+  {
+    label: 'Uploaded',
+    render: (doc) => (doc.uploadedAt ? formatDateTime(doc.uploadedAt) : '-'),
   },
   {
     label: 'Status',

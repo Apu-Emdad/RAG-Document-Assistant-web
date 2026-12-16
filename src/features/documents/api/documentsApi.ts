@@ -16,6 +16,8 @@ export interface DocumentItem {
   chunks: number;
   /** Size of the file in bytes. It is null for files that came from `yarn ingest`. */
   size: number | null;
+  /** When the file was uploaded (ISO time). It is null for files that only have chunks. */
+  uploadedAt: string | null;
 }
 
 /** One page of the list, with the total number of files. */
