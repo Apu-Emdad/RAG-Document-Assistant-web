@@ -1,5 +1,7 @@
 # RAG Document Assistant Web
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 A small web app to ask questions about your own documents. It is the front end of [RAG-Document-Assistant-api](https://github.com/Apu-Emdad/RAG-Document-Assistant-api). The API finds the parts of your documents that match a question, and an AI model on your computer writes the answer. This app shows the result.
 
 It has three pages and needs no login.
@@ -76,3 +78,11 @@ Open `http://localhost:5001`. The web app must run on port 5001, because the API
 | `yarn lint`      | Checks the code with oxlint       |
 | `yarn typecheck` | Checks the types                  |
 | `yarn format`    | Formats the code with Prettier    |
+
+## Contributing
+
+This is an open source project, and contributions are welcome: bug reports, ideas, documentation, and code. Read [CONTRIBUTING.md](CONTRIBUTING.md) to start, and follow the [Code of Conduct](CODE_OF_CONDUCT.md). To report a security problem, read [SECURITY.md](SECURITY.md).
+
+## License
+
+[MIT](LICENSE) © Emdadul Haque Apu
