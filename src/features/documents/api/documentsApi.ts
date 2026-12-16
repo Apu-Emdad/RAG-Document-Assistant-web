@@ -8,6 +8,29 @@ export const DOCUMENTS_PAGE_SIZE = 20;
 
 export type DocumentStatus = 'WAITING' | 'PROCESSING' | 'READY' | 'FAILED';
 
+/** The columns the list can be sorted by. */
+export type DocumentSortKey =
+  'name' | 'type' | 'size' | 'uploadedAt' | 'ingestedAt' | 'status' | 'chunks';
+
+/** What the list is filtered and sorted by. An empty text means "not set". */
+export interface DocumentListFilters {
+  search: string;
+  type: string;
+  status: string;
+  /** An empty `sortBy` is the default order of the API: last ingested, last uploaded, then name. */
+  sortBy: DocumentSortKey | '';
+  order: 'asc' | 'desc' | '';
+}
+
+/** The default order of the API, with no filter. It is used only until a column is clicked. */
+export const DEFAULT_DOCUMENT_FILTERS: DocumentListFilters = {
+  search: '',
+  type: '',
+  status: '',
+  sortBy: '',
+  order: '',
+};
+
 /** One saved file. `chunks` is the number of pieces it was cut into. */
 export interface DocumentItem {
   name: string;
@@ -18,6 +41,10 @@ export interface DocumentItem {
   size: number | null;
   /** When the file was uploaded (ISO time). It is null for files that only have chunks. */
   uploadedAt: string | null;
+  /** When the file became ready (ISO time). It is null while the file is not ready. */
+  ingestedAt: string | null;
+  /** How long the file took to ingest, in milliseconds. It is null when it was not measured. */
+  processingMs: number | null;
 }
 
 /** One page of the list, with the total number of files. */
@@ -37,9 +64,9 @@ export interface DocumentStatusEvent {
 
 export const documentsApi = {
   eventsUrl: `${API_URL}/documents/events`,
-  list: async (page: number) => {
+  list: async (page: number, filters: DocumentListFilters) => {
     const res = await axios.get<Result<DocumentsPage>>('/documents', {
-      params: { page, pageSize: DOCUMENTS_PAGE_SIZE },
+      params: { page, pageSize: DOCUMENTS_PAGE_SIZE, ...filters },
     });
     return res.data.data;
   },

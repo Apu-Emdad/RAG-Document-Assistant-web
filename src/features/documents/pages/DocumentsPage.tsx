@@ -1,4 +1,5 @@
 import {
+  ActionIcon,
   Alert,
   Badge,
   Button,
@@ -13,6 +14,7 @@ import { modals } from '@mantine/modals';
 import { notifications } from '@mantine/notifications';
 import { IconAlertTriangle, IconTrash, IconUpload } from '@tabler/icons-react';
 import {
+  keepPreviousData,
   useInfiniteQuery,
   useMutation,
   useQueryClient,
@@ -25,13 +27,25 @@ import {
 } from '@/shared/components/ui/CustomTable';
 import { ErrorState } from '@/shared/components/ui/ErrorState';
 import { PageHeading } from '@/shared/components/ui/PageHeading';
-import { formatBytes, formatDateTime } from '@/shared/utils/format';
 import {
+  formatBytes,
+  formatDateTime,
+  formatDuration,
+} from '@/shared/utils/format';
+import {
+  DEFAULT_DOCUMENT_FILTERS,
   DOCUMENTS_KEY,
   documentsApi,
   type DocumentItem,
+  type DocumentSortKey,
   type DocumentStatus,
 } from '../api/documentsApi';
+import { DocumentFilters } from '../components/DocumentFilters';
+import {
+  getUploadTitle,
+  UPLOAD_MODAL_ID,
+  UploadConfirm,
+} from '../components/UploadConfirm';
 import { useDocumentEvents } from '../hooks/useDocumentEvents';
 import {
   ACCEPTED_EXTENSIONS,
@@ -53,17 +67,21 @@ export const DocumentsPage = () => {
   const queryClient = useQueryClient();
   const resetFileRef = useRef<() => void>(null);
   const [fileErrors, setFileErrors] = useState<string[]>([]);
+  const [filters, setFilters] = useState(DEFAULT_DOCUMENT_FILTERS);
 
   useDocumentEvents();
 
   const documents = useInfiniteQuery({
-    queryKey: DOCUMENTS_KEY,
-    queryFn: ({ pageParam }) => documentsApi.list(pageParam),
+    queryKey: [...DOCUMENTS_KEY, filters],
+    queryFn: ({ pageParam }) => documentsApi.list(pageParam, filters),
     initialPageParam: 1,
     getNextPageParam: (last) =>
       last.page * last.pageSize < last.total ? last.page + 1 : undefined,
+    // The old rows stay on screen while a new search or sort loads.
+    placeholderData: keepPreviousData,
   });
   const rows = documents.data?.pages.flatMap((page) => page.documents) ?? [];
+  const hasFilters = !!(filters.search || filters.type || filters.status);
 
   const upload = useMutation({
     mutationFn: documentsApi.upload,
@@ -95,6 +113,15 @@ export const DocumentsPage = () => {
     },
   });
 
+  /** The first click sorts a column from small to big, and the next click turns it around. */
+  const handleSort = (key: string) => {
+    setFilters((prev) => ({
+      ...prev,
+      sortBy: key as DocumentSortKey,
+      order: prev.sortBy === key && prev.order === 'asc' ? 'desc' : 'asc',
+    }));
+  };
+
   const handleFiles = (files: File[]) => {
     resetFileRef.current?.();
     if (files.length === 0) return;
@@ -117,64 +144,21 @@ export const DocumentsPage = () => {
     confirmUpload(valid);
   };
 
-  /** Every upload is confirmed first. The dialog lists the file names. */
+  /** Every upload is confirmed first. The dialog lists the files, and a file can be removed from it. */
   const confirmUpload = (files: File[]) => {
-    // The API keeps only the file name, without a folder, and the letter case counts.
     // Only the loaded pages are checked, so a saved file further down the list is not marked.
     const savedNames = new Set(rows.map((doc) => doc.name));
-    const replaces = (file: File) =>
-      savedNames.has(file.name.replace(/^.*[\\/]/, ''));
-    const anyReplaced = files.some(replaces);
 
-    modals.openConfirmModal({
-      title: `Upload ${files.length} ${files.length > 1 ? 'files' : 'file'}?`,
+    modals.open({
+      modalId: UPLOAD_MODAL_ID,
+      title: getUploadTitle(files.length),
       children: (
-        <Stack gap="xs">
-          <Stack gap={0}>
-            {files.map((file, index) => (
-              <Group
-                key={file.name}
-                justify="space-between"
-                wrap="nowrap"
-                py={8}
-                style={{
-                  borderTop:
-                    index > 0
-                      ? '1px solid var(--mantine-color-default-border)'
-                      : undefined,
-                }}
-              >
-                <Group gap="xs" wrap="nowrap">
-                  <Text fw={600} size="sm" ff="var(--app-sans)">
-                    {file.name}
-                  </Text>
-                  <Text size="xs" c="dimmed" ff="var(--app-sans)">
-                    {formatBytes(file.size)}
-                  </Text>
-                </Group>
-                {replaces(file) && (
-                  <Badge
-                    variant="transparent"
-                    style={{
-                      color: 'var(--app-warn-text)',
-                      background: 'var(--app-warn-bg)',
-                    }}
-                  >
-                    Replaces the saved file
-                  </Badge>
-                )}
-              </Group>
-            ))}
-          </Stack>
-          {anyReplaced && (
-            <Text size="sm" c="dimmed">
-              The old pieces are used until the new ones are ready.
-            </Text>
-          )}
-        </Stack>
+        <UploadConfirm
+          files={files}
+          savedNames={savedNames}
+          onUpload={(chosen) => upload.mutate(chosen)}
+        />
       ),
-      labels: { confirm: 'Upload', cancel: 'Cancel' },
-      onConfirm: () => upload.mutate(files),
     });
   };
 
@@ -195,7 +179,7 @@ export const DocumentsPage = () => {
   };
 
   return (
-    <Stack gap="lg" maw={800}>
+    <Stack gap="lg" maw={900}>
       <PageHeading
         eyebrow="Your knowledge base"
         title="Documents"
@@ -269,6 +253,7 @@ export const DocumentsPage = () => {
             </Text>
           )}
         </Group>
+        <DocumentFilters filters={filters} setFilters={setFilters} />
         <Card withBorder radius="md" padding={0}>
           <CustomTable
             headers={getTableHeaders({
@@ -279,8 +264,18 @@ export const DocumentsPage = () => {
             isPending={documents.isPending}
             error={documents.error}
             onRetry={() => documents.refetch()}
-            emptyTitle="No documents yet"
-            emptyDescription="Choose files above to start."
+            emptyTitle={hasFilters ? 'No documents match' : 'No documents yet'}
+            emptyDescription={
+              hasFilters
+                ? 'Change the search or the filters.'
+                : 'Choose files above to start.'
+            }
+            sort={
+              filters.sortBy && filters.order
+                ? { key: filters.sortBy, order: filters.order }
+                : undefined
+            }
+            onSort={handleSort}
             onReachEnd={() => {
               if (documents.hasNextPage && !documents.isFetchingNextPage) {
                 documents.fetchNextPage();
@@ -304,6 +299,7 @@ const getTableHeaders = ({
 }): TableHeader<DocumentItem>[] => [
   {
     label: 'Name',
+    sortKey: 'name',
     render: (doc) => (
       <div>
         <Text fw={600} size="sm" ff="var(--app-sans)">
@@ -320,6 +316,7 @@ const getTableHeaders = ({
   },
   {
     label: 'Type',
+    sortKey: 'type',
     render: (doc) => (
       <Badge variant="light" color="gray" tt="uppercase">
         {getExtension(doc.name)}
@@ -328,14 +325,34 @@ const getTableHeaders = ({
   },
   {
     label: 'Size',
+    sortKey: 'size',
     render: (doc) => (doc.size != null ? formatBytes(doc.size) : '-'),
   },
   {
-    label: 'Uploaded',
+    label: 'Uploaded at',
+    sortKey: 'uploadedAt',
     render: (doc) => (doc.uploadedAt ? formatDateTime(doc.uploadedAt) : '-'),
   },
   {
+    label: 'Ingested at',
+    sortKey: 'ingestedAt',
+    render: (doc) =>
+      doc.ingestedAt ? (
+        <div>
+          <Text size="sm">{formatDateTime(doc.ingestedAt)}</Text>
+          {doc.processingMs != null && (
+            <Text size="xs" c="dimmed">
+              in {formatDuration(doc.processingMs)}
+            </Text>
+          )}
+        </div>
+      ) : (
+        '-'
+      ),
+  },
+  {
     label: 'Status',
+    sortKey: 'status',
     render: (doc) => {
       const { label, color } = STATUS_BADGES[doc.status];
       return (
@@ -353,6 +370,7 @@ const getTableHeaders = ({
   },
   {
     label: 'Pieces',
+    sortKey: 'chunks',
     render: (doc) =>
       doc.status === 'READY'
         ? doc.chunks
@@ -363,16 +381,16 @@ const getTableHeaders = ({
   {
     label: '',
     render: (doc) => (
-      <Button
-        variant="default"
+      <ActionIcon
+        variant="subtle"
         color="red"
-        size="compact-sm"
-        leftSection={<IconTrash size={14} />}
+        aria-label={`Delete ${doc.name}`}
+        title="Delete"
         loading={deletingName === doc.name}
         onClick={() => onDelete(doc)}
       >
-        Delete
-      </Button>
+        <IconTrash size={16} />
+      </ActionIcon>
     ),
   },
 ];

@@ -7,18 +7,22 @@ import {
   type DocumentStatusEvent,
 } from '../api/documentsApi';
 
+/** The list loads again this long after the last event, so many events in a row make one load. */
+const RELOAD_DELAY_MS = 300;
+
 /**
  * Keeps the documents list live
  *
  * Opens the API's event stream while the page is open and closes it when the page closes.
- * An event only has the status, so a file that just became READY (or is not in the loaded pages)
- * makes the list load again to get its number of pieces.
+ * An event only has the status. It is shown at once in every loaded list, and then the list loads
+ * again, to get the pieces, the times and the order (the list can be sorted and filtered by status).
  * The list also loads each time the stream opens, so nothing is lost on the first connect or after a reconnect.
  */
 export const useDocumentEvents = () => {
   const queryClient = useQueryClient();
 
   useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const reload = () =>
       queryClient.invalidateQueries({ queryKey: DOCUMENTS_KEY });
 
@@ -26,28 +30,30 @@ export const useDocumentEvents = () => {
     source.onopen = reload;
     source.onmessage = (message) => {
       const event: DocumentStatusEvent = JSON.parse(message.data);
-      const data =
-        queryClient.getQueryData<InfiniteData<DocumentsPage>>(DOCUMENTS_KEY);
-      const row = data?.pages
-        .flatMap((page) => page.documents)
-        .find((doc) => doc.name === event.name);
 
-      if (!data || !row) return reload();
-      if (event.status === 'READY' && row.status !== 'READY') return reload();
+      queryClient.setQueriesData<InfiniteData<DocumentsPage>>(
+        { queryKey: DOCUMENTS_KEY },
+        (data) =>
+          data && {
+            ...data,
+            pages: data.pages.map((page) => ({
+              ...page,
+              documents: page.documents.map((doc) =>
+                doc.name === event.name
+                  ? { ...doc, status: event.status, error: event.error ?? null }
+                  : doc,
+              ),
+            })),
+          },
+      );
 
-      queryClient.setQueryData<InfiniteData<DocumentsPage>>(DOCUMENTS_KEY, {
-        ...data,
-        pages: data.pages.map((page) => ({
-          ...page,
-          documents: page.documents.map((doc) =>
-            doc.name === event.name
-              ? { ...doc, status: event.status, error: event.error ?? null }
-              : doc,
-          ),
-        })),
-      });
+      clearTimeout(timer);
+      timer = setTimeout(reload, RELOAD_DELAY_MS);
     };
 
-    return () => source.close();
+    return () => {
+      clearTimeout(timer);
+      source.close();
+    };
   }, [queryClient]);
 };

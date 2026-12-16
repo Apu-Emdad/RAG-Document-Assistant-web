@@ -1,4 +1,16 @@
-import { Group, Pagination, Skeleton, Table, Text } from '@mantine/core';
+import {
+  Group,
+  Pagination,
+  Skeleton,
+  Table,
+  Text,
+  UnstyledButton,
+} from '@mantine/core';
+import {
+  IconChevronDown,
+  IconChevronUp,
+  IconSelector,
+} from '@tabler/icons-react';
 import { type CSSProperties, type ReactNode, useEffect, useRef } from 'react';
 import { getErrorMessage } from '@/shared/api/interceptor';
 import { EmptyState } from './EmptyState';
@@ -8,6 +20,13 @@ import { PageLoader } from './PageLoader';
 export interface TableHeader<T> {
   label: string;
   render: (row: T) => ReactNode;
+  /** Makes the header a button that sorts by this key. It needs `sort` and `onSort` on the table. */
+  sortKey?: string;
+}
+
+interface TableSort {
+  key: string;
+  order: 'asc' | 'desc';
 }
 
 interface TablePagination {
@@ -31,6 +50,10 @@ interface Props<T> {
   minWidth?: number;
   maxTableHeight?: CSSProperties['maxHeight'];
   pagination?: TablePagination;
+  /** The column the rows are sorted by. The sort itself is done by the caller. */
+  sort?: TableSort;
+  /** Called with the `sortKey` of the header that was clicked. */
+  onSort?: (key: string) => void;
   /** Called when the last row scrolls into view, to load the next page. */
   onReachEnd?: () => void;
   /** Shows skeleton rows under the rows while the next page loads. */
@@ -52,6 +75,8 @@ export const CustomTable = <T,>({
   minWidth = 640,
   maxTableHeight = '65vh',
   pagination,
+  sort,
+  onSort,
   onReachEnd,
   isLoadingMore = false,
 }: Props<T>) => {
@@ -72,11 +97,24 @@ export const CustomTable = <T,>({
   return (
     <>
       <Table.ScrollContainer minWidth={minWidth} maxHeight={maxTableHeight}>
-        <Table highlightOnHover verticalSpacing="sm">
+        <Table stickyHeader highlightOnHover verticalSpacing="sm">
           <Table.Thead>
             <Table.Tr>
               {headers.map((header, index) => (
-                <Table.Th key={index}>{header.label}</Table.Th>
+                <Table.Th
+                  key={index}
+                  aria-sort={getAriaSort(header.sortKey, sort)}
+                >
+                  {header.sortKey && onSort ? (
+                    <SortButton
+                      label={header.label}
+                      order={sort?.key === header.sortKey ? sort.order : null}
+                      onClick={() => onSort(header.sortKey as string)}
+                    />
+                  ) : (
+                    header.label
+                  )}
+                </Table.Th>
               ))}
             </Table.Tr>
           </Table.Thead>
@@ -139,4 +177,40 @@ const EndTrigger = ({ onReachEnd }: { onReachEnd: () => void }) => {
   }, [onReachEnd]);
 
   return <div ref={ref} style={{ height: 1 }} />;
+};
+
+const getAriaSort = (key: string | undefined, sort: TableSort | undefined) => {
+  if (!key || sort?.key !== key) return undefined;
+  return sort.order === 'asc' ? 'ascending' : 'descending';
+};
+
+/** A header label that sorts when it is clicked. The arrow shows the current order. */
+const SortButton = ({
+  label,
+  order,
+  onClick,
+}: {
+  label: string;
+  order: 'asc' | 'desc' | null;
+  onClick: () => void;
+}) => {
+  const Icon =
+    order === 'asc'
+      ? IconChevronUp
+      : order === 'desc'
+        ? IconChevronDown
+        : IconSelector;
+
+  return (
+    <UnstyledButton onClick={onClick} fz="inherit" fw="inherit">
+      <Group gap={4} wrap="nowrap">
+        {label}
+        <Icon
+          size={14}
+          style={{ opacity: order ? 1 : 0.4 }}
+          color={order ? 'var(--app-accent-text)' : undefined}
+        />
+      </Group>
+    </UnstyledButton>
+  );
 };
